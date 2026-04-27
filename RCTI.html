@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>RCTI · 机器人战队人格测试</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  background:#060b18;min-height:100vh;display:flex;justify-content:center;align-items:center;
+  padding:20px;color:#c8d8f0;line-height:1.7;overflow-x:hidden;position:relative;
+  font-family:'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,180,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,180,255,0.03) 1px,transparent 1px);
+  background-size:60px 60px;z-index:0;pointer-events:none;
+  animation:gridMove 8s linear infinite;
+}
+@keyframes gridMove{0%{transform:translate(0,0)}to{transform:translate(60px,60px)}}
+body::after{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 30% 20%,rgba(0,120,255,0.1),transparent),
+             radial-gradient(ellipse 50% 40% at 70% 80%,rgba(120,0,255,0.07),transparent);
+  z-index:0;pointer-events:none;
+}
+
+.particles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.particle{
+  position:absolute;width:2px;height:2px;background:#00d4ff;
+  border-radius:50%;box-shadow:0 0 6px #00d4ff,0 0 12px rgba(0,212,255,0.3);
+  animation:float linear infinite;
+}
+@keyframes float{
+  0%{transform:translateY(100vh) rotate(0deg);opacity:0}
+  10%{opacity:1}
+  90%{opacity:1}
+  to{transform:translateY(-10vh) rotate(360deg);opacity:0}
+}
+
+.scanlines{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.scanlines::after{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,180,255,0.015) 2px,rgba(0,180,255,0.015) 4px);
+}
+
+#app{width:100%;display:flex;justify-content:center;position:relative;z-index:1}
+
+.container{
+  width:100%;max-width:680px;
+  background:linear-gradient(160deg,rgba(10,18,34,0.94),rgba(6,12,24,0.97));
+  backdrop-filter:blur(50px);-webkit-backdrop-filter:blur(50px);
+  border-radius:32px;padding:36px 30px 38px;
+  box-shadow:0 40px 100px rgba(0,0,0,0.8),0 0 0 1px rgba(0,180,255,0.08),inset 0 1px 0 rgba(0,180,255,0.04);
+  border:1px solid rgba(0,180,255,0.12);
+  position:relative;overflow:hidden;
+}
+.container::before{
+  content:'';position:absolute;top:-2px;left:30%;right:30%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,180,255,0.4),transparent);
+}
+.container::after{
+  content:'';position:absolute;bottom:-2px;left:20%;right:20%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(120,80,255,0.3),transparent);
+}
+
+.corners{position:absolute;inset:0;pointer-events:none;z-index:0}
+.corners span{
+  position:absolute;width:16px;height:16px;border-color:rgba(0,180,255,0.15);border-style:solid;
+}
+.corners .tl{top:12px;left:12px;border-width:2px 0 0 2px;border-radius:4px 0 0 0}
+.corners .tr{top:12px;right:12px;border-width:2px 2px 0 0;border-radius:0 4px 0 0}
+.corners .bl{bottom:12px;left:12px;border-width:0 0 2px 2px;border-radius:0 0 0 4px}
+.corners .br{bottom:12px;right:12px;border-width:0 2px 2px 0;border-radius:0 0 4px 0}
+
+.header{text-align:center;margin-bottom:18px;position:relative;z-index:1}
+.logo-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.logo-img{
+  width:88px;height:88px;border-radius:50%;object-fit:cover;
+  border:2px solid rgba(0,180,255,0.3);
+  box-shadow:0 0 50px rgba(0,180,255,0.15),inset 0 0 30px rgba(0,180,255,0.05);
+  transition:all .5s ease;position:relative;
+}
+.logo-img:hover{transform:scale(1.06) rotate(-2deg);box-shadow:0 0 70px rgba(0,180,255,0.3);border-color:#00d4ff}
+.logo-text{
+  font-family:'Orbitron',sans-serif;font-size:2.2rem;font-weight:900;letter-spacing:6px;
+  background:linear-gradient(135deg,#00d4ff,#3b8cff,#a78bfa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 30px rgba(0,180,255,0.25));
+  line-height:1.1;
+}
+.subtitle{
+  color:#4a6a8a;font-size:.85rem;letter-spacing:3px;margin-top:-6px;
+  text-transform:uppercase;font-family:'JetBrains Mono',monospace;
+}
+
+.card{
+  background:linear-gradient(150deg,rgba(12,22,40,0.88),rgba(8,16,30,0.93));
+  border-radius:24px;padding:28px 26px;margin:20px 0;
+  border:1px solid rgba(0,150,255,0.1);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  position:relative;z-index:1;transition:all .35s ease;
+  box-shadow:inset 0 1px 0 rgba(0,180,255,0.03);
+}
+.card:hover{border-color:rgba(0,180,255,0.2);box-shadow:inset 0 1px 0 rgba(0,180,255,0.06),0 8px 40px rgba(0,0,0,0.3)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(145deg,rgba(18,32,52,0.9),rgba(12,22,40,0.95));
+  border:1px solid rgba(0,150,255,0.2);border-radius:30px;
+  padding:14px 28px;font-size:.9rem;font-weight:600;
+  color:#b0c8e8;cursor:pointer;transition:all .3s ease;white-space:nowrap;user-select:none;
+  position:relative;overflow:hidden;text-transform:uppercase;letter-spacing:1px;
+  font-family:'JetBrains Mono',monospace;
+}
+.btn::before{
+  content:'';position:absolute;top:0;left:-75%;width:50%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.03),transparent);
+  transform:skewX(-25deg);transition:left .5s;
+}
+.btn:hover::before{left:125%}
+.btn:hover{
+  background:linear-gradient(145deg,rgba(22,40,68,0.95),rgba(16,30,54,0.95));
+  border-color:rgba(0,180,255,0.4);transform:translateY(-2px);
+  box-shadow:0 8px 30px rgba(0,0,0,0.4),0 0 20px rgba(0,180,255,0.05);
+}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.15;pointer-events:none;transform:none;box-shadow:none}
+.btn-primary{
+  background:linear-gradient(135deg,rgba(0,80,180,0.7),rgba(0,40,100,0.8));
+  border-color:rgba(0,150,255,0.4);color:#fff;
+  box-shadow:0 4px 25px rgba(0,80,255,0.15),inset 0 1px 0 rgba(0,180,255,0.1);
+}
+.btn-primary:hover{
+  background:linear-gradient(135deg,rgba(0,100,220,0.8),rgba(0,50,120,0.9));
+  border-color:rgba(0,180,255,0.5);
+  box-shadow:0 8px 35px rgba(0,80,255,0.3),0 0 30px rgba(0,180,255,0.08);
+}
+.btn-large{padding:18px 48px;font-size:1rem;border-radius:50px;letter-spacing:2px}
+
+.progress-wrap{margin-bottom:6px;position:relative;z-index:1}
+.progress-bar{
+  background:rgba(12,22,40,0.9);height:4px;border-radius:20px;width:100%;overflow:hidden;
+  border:1px solid rgba(0,150,255,0.06);
+}
+.progress-fill{
+  height:100%;width:0%;border-radius:20px;position:relative;
+  background:linear-gradient(90deg,#0044ff,#00bbff,#a78bfa);
+  background-size:200% 100%;
+  transition:width .5s cubic-bezier(.4,0,.2,1);
+  animation:shimmer 2.5s linear infinite;
+}
+@keyframes shimmer{0%{background-position:200% 0}to{background-position:-200% 0}}
+.progress-info{
+  display:flex;justify-content:space-between;margin-top:10px;
+  font-size:.75rem;color:#4a6a8a;font-family:'JetBrains Mono',monospace;letter-spacing:.5px;
+}
+
+.question-text{
+  font-size:1.08rem;font-weight:600;
+  background:linear-gradient(135deg,rgba(14,26,48,0.95),rgba(10,20,38,0.95));
+  padding:20px 22px;border-radius:18px;margin-bottom:24px;
+  border-left:3px solid #00bbff;color:#e0ecff;line-height:1.8;
+  position:relative;overflow:hidden;
+}
+
+.options-list{display:flex;flex-direction:column;gap:12px}
+.option-item{
+  display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,rgba(16,28,48,0.7),rgba(12,22,40,0.7));
+  border:1px solid rgba(0,120,255,0.08);border-radius:16px;
+  padding:16px 18px;cursor:pointer;transition:all .3s ease;font-weight:500;
+  position:relative;overflow:hidden;
+}
+.option-item:hover{
+  background:linear-gradient(135deg,rgba(20,36,64,0.85),rgba(14,28,52,0.85));
+  border-color:rgba(0,150,255,0.2);transform:translateY(-2px);
+  box-shadow:0 8px 30px rgba(0,0,0,0.25),0 0 15px rgba(0,180,255,0.03);
+}
+.option-item.selected{
+  background:linear-gradient(135deg,rgba(0,40,90,0.85),rgba(0,24,60,0.9));
+  border-color:rgba(0,150,255,0.4);
+  box-shadow:0 0 40px rgba(0,120,255,0.12),inset 0 1px 0 rgba(0,180,255,0.1);
+}
+.option-badge{
+  background:rgba(20,36,60,0.9);border-radius:12px;
+  width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:.8rem;flex-shrink:0;font-family:'JetBrains Mono',monospace;
+  border:1px solid rgba(0,120,255,0.08);transition:all .3s;
+}
+.option-item.selected .option-badge{
+  background:linear-gradient(135deg,#0044ff,#0088ff);
+  border-color:#00bbff;color:#fff;
+  box-shadow:0 0 25px rgba(0,100,255,0.3);
+}
+.option-text{flex:1;font-size:.92rem}
+.option-item.selected .option-text{color:#e8f0ff}
+
+.nav-row{display:flex;justify-content:space-between;gap:12px;margin-top:18px;position:relative;z-index:1}
+
+.result-code{
+  font-size:5rem;font-weight:900;letter-spacing:12px;text-align:center;
+  font-family:'Orbitron',sans-serif;
+  background:linear-gradient(135deg,#ffd36e,#ff8a3b,#ff4d6d);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin:14px 0 8px;
+  filter:drop-shadow(0 0 40px rgba(255,138,59,0.25));
+}
+.result-name{
+  font-size:1.6rem;font-weight:700;text-align:center;margin-bottom:4px;
+  background:linear-gradient(135deg,#fbbf24,#f59e3b);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:2px;
+}
+.desc-box{
+  background:linear-gradient(135deg,rgba(14,26,48,0.9),rgba(10,20,38,0.9));
+  border-radius:20px;padding:22px 24px;margin:16px 0;
+  color:#b8cce8;font-size:.9rem;line-height:2;text-align:justify;
+  border:1px solid rgba(0,120,255,0.08);position:relative;
+}
+.desc-box::before{
+  content:'<description>';position:absolute;top:-10px;left:20px;
+  font-size:.6rem;color:rgba(0,180,255,0.2);font-family:'JetBrains Mono',monospace;
+  background:rgba(6,12,24,0.9);padding:0 8px;
+}
+.desc-box::after{
+  content:'</description>';position:absolute;bottom:-10px;right:20px;
+  font-size:.6rem;color:rgba(0,180,255,0.2);font-family:'JetBrains Mono',monospace;
+  background:rgba(6,12,24,0.9);padding:0 8px;
+}
+
+.dim-row{display:flex;align-items:center;gap:14px;margin:18px 0}
+.dim-label{
+  width:90px;font-weight:600;flex-shrink:0;font-size:.75rem;color:#4a6a8a;
+  font-family:'JetBrains Mono',monospace;letter-spacing:.5px;
+}
+.dim-bar-bg{
+  flex:1;height:6px;background:rgba(12,22,40,0.9);
+  border-radius:10px;display:flex;overflow:hidden;
+  border:1px solid rgba(0,120,255,0.04);
+}
+.dim-bar-left{
+  background:linear-gradient(90deg,#0044ff,#00bbff);
+  height:100%;border-radius:10px 0 0 10px;
+  transition:width .8s cubic-bezier(.4,0,.2,1);
+  position:relative;
+}
+.dim-bar-right{
+  background:linear-gradient(90deg,#1a2a44,#2a4060);
+  height:100%;border-radius:0 10px 10px 0;
+  transition:width .8s cubic-bezier(.4,0,.2,1);
+}
+
+.footer-note{
+  text-align:center;margin-top:26px;
+  color:rgba(60,80,100,0.4);font-size:.65rem;letter-spacing:3px;
+  position:relative;z-index:1;font-family:'JetBrains Mono',monospace;
+}
+
+.start-title{
+  font-size:1.5rem;font-weight:700;margin-bottom:8px;
+  background:linear-gradient(135deg,#e0ecff,#80bbff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:1px;
+}
+.start-desc{color:#4a6a8a;margin-bottom:28px;font-size:.85rem;font-family:'JetBrains Mono',monospace;letter-spacing:.5px}
+.start-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+.start-tag{
+  background:rgba(16,28,48,0.6);border:1px solid rgba(0,120,255,0.08);
+  border-radius:20px;padding:5px 13px;font-size:.7rem;color:#4a6a8a;
+  font-family:'JetBrains Mono',monospace;letter-spacing:1px;
+  transition:all .3s;
+}
+.start-tag:hover{color:#80bbff;border-color:rgba(0,180,255,0.2)}
+
+@media(max-width:520px){
+  .container{padding:24px 16px 28px;border-radius:24px}
+  .logo-img{width:68px;height:68px}
+  .logo-text{font-size:1.6rem;letter-spacing:4px}
+  .result-code{font-size:3.2rem;letter-spacing:8px}
+  .result-name{font-size:1.2rem}
+  .option-item{padding:14px;gap:12px}
+  .card{padding:20px 16px}
+  .dim-label{width:72px;font-size:.65rem}
+  .desc-box{padding:18px;font-size:.85rem}
+  .btn-large{padding:16px 32px}
+}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.container>*{animation:fadeIn .5s ease forwards}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="particles" id="particles"></div>
+<div id="app"></div>
+<script>
+(function(){
+  var p = document.getElementById('particles');
+  for (var i = 0; i < 30; i++) {
+    var el = document.createElement('div');
+    el.className = 'particle';
+    el.style.left = Math.random() * 100 + '%';
+    el.style.width = el.style.height = (1 + Math.random() * 2) + 'px';
+    el.style.animationDuration = (10 + Math.random() * 25) + 's';
+    el.style.animationDelay = -(Math.random() * 25) + 's';
+    el.style.opacity = 0.2 + Math.random() * 0.5;
+    p.appendChild(el);
+  }
+
+  var questions = [
+    {text:"备赛中期机器人能跑了，你想先做什么？",options:[{letter:"C",desc:"测极限负载，看能抓多重"},{letter:"A",desc:"重看规则，梳理方案与需求的差距"}]},
+    {text:"队友解决了视觉识别问题，你觉得最爽的是？",options:[{letter:"C",desc:"攻克了最难的漏识别问题"},{letter:"A",desc:"整个识别流程现在跑得又快又稳"}]},
+    {text:"开会讨论新方案时，你最难以忍受的是？",options:[{letter:"C",desc:"缺乏明确要攻克的核心技术难点"},{letter:"A",desc:"系统架构和模块接口没定义清楚"}]},
+    {text:"哪种时刻让你最有成就感？",options:[{letter:"C",desc:"解决了困扰全队一个月的一个技术难题"},{letter:"A",desc:"完成整车联调，所有机构完美跑完一场比赛"}]},
+    {text:"当资源有限时，你更倾向于把精力投入到？",options:[{letter:"C",desc:"突破一个关键性能瓶颈，如抓取成功率"},{letter:"A",desc:"提升整车的稳定性和可靠性"}]},
+    {text:"你更欣赏哪种队友？",options:[{letter:"C",desc:"能死磕一个机构做到极致的专家"},{letter:"A",desc:"能统筹全局让所有子系统协调运作的架构师"}]},
+    {text:"你有一个新想法想实现更快的取球机构，你会？",options:[{letter:"G",desc:"马上用身边铝材或打印件做粗糙原型验证"},{letter:"A",desc:"先用Matlab或Adams做运动学仿真"}]},
+    {text:"队友设计的云台出现抖动，你更可能说？",options:[{letter:"G",desc:"先加个重块看共振频率是否变了"},{letter:"A",desc:"看下伯德图，把FFT数据发我分析"}]},
+    {text:"在搭建实验环境时，你的桌面更符合？",options:[{letter:"G",desc:"零件散落但乱中有序，需要的东西随手能找到"},{letter:"A",desc:"工具分类，元器件编号入盒，数据线按长短挂好"}]},
+    {text:"为了检验新设计的底盘强度，你的首选方法是？",options:[{letter:"G",desc:"站个人上去蹦，录下来慢放看哪里形变大"},{letter:"A",desc:"用有限元分析加载荷，测算应力最大点"}]},
+    {text:"在调试PID参数时，你更倾向于？",options:[{letter:"G",desc:"凭感觉调，看实际响应曲线一点点逼近理想状态"},{letter:"A",desc:"先用系统辨识获取模型，再理论计算参数范围"}]},
+    {text:"接到一个从未做过的机构设计任务，你会先？",options:[{letter:"G",desc:"参考往届比赛或网上类似方案快速模仿改进"},{letter:"A",desc:"查阅论文和教材，从基本原理开始推导"}]},
+    {text:"两天内给机器人装上发射机构，你会？",options:[{letter:"R",desc:"先保证能射出去，公差配合回头再调"},{letter:"P",desc:"仔细设计导向槽，严格遵守公差要求"}]},
+    {text:"还有一周中期检查但结构设计还没定，你倾向于？",options:[{letter:"R",desc:"停止讨论赶紧出套图加工装起来"},{letter:"P",desc:"不能降低设计质量，每个细节都要推敲到位"}]},
+    {text:"你更欣赏哪种技术追求？",options:[{letter:"R",desc:"用简单同步带和凸轮配合巧妙电控打出复杂动作"},{letter:"P",desc:"经过多轮拓扑优化的零件实现极致轻量化"}]},
+    {text:"在制作一个支架时，你更接近哪种风格？",options:[{letter:"R",desc:"用角铝和螺栓快速拼出一个，先能承重再说"},{letter:"P",desc:"仔细设计减重孔，表面做阳极氧化处理"}]},
+    {text:"当进度落后于计划表时，你的反应是？",options:[{letter:"R",desc:"砍掉一些非核心功能，先保证关键性能跑通"},{letter:"P",desc:"重新规划时间，但坚持原有的设计标准"}]},
+    {text:"对于机器人上的线材布置，你更倾向于？",options:[{letter:"R",desc:"先拉通用扎带临时固定，功能实现后再说"},{letter:"P",desc:"一开始就规划走线槽，每条线都精确裁剪长度"}]},
+    {text:"距离比赛还有半小时核心机构突然卡住，你会？",options:[{letter:"X",desc:"肾上腺素飙升，拆开就修用尽一切手段"},{letter:"F",desc:"先判断卡住原因，确定问题再动手"}]},
+    {text:"汇报展示前5分钟发现机器人有致命BUG，你会？",options:[{letter:"X",desc:"马上动手修，哪怕只恢复一半功能也比不能动强"},{letter:"F",desc:"不慌，展示时如实说明BUG和分析思路"}]},
+    {text:"比赛输了需要立刻复盘，你觉得哪种方式更有用？",options:[{letter:"X",desc:"趁热打铁，全员留下来立刻复现问题"},{letter:"F",desc:"各自先回去冷静消化，明天带数据系统复盘"}]},
+    {text:"赛场上机器人突然死机，裁判已经在催，你会？",options:[{letter:"X",desc:"立刻断电重启同时检查线缆和开关状态"},{letter:"F",desc:"站在机器人旁先回想死机前最后一个动作"}]},
+    {text:"在紧张的调试阶段发现队友的设计有隐患，你会？",options:[{letter:"X",desc:"直接上手帮他改，边改边说明原因"},{letter:"F",desc:"先把他叫过来，详细解释隐患和替代方案"}]},
+    {text:"当多个紧急任务同时压过来时，你的处理方式是？",options:[{letter:"X",desc:"挑最重要的一个立刻开始动手，其余先搁置"},{letter:"F",desc:"花几分钟列出所有任务的优先级再依次执行"}]}
+  ];
+
+  var dimMap = ["energy","energy","energy","energy","energy","energy","info","info","info","info","info","info","exec","exec","exec","exec","exec","exec","stress","stress","stress","stress","stress","stress"];
+
+  var profiles = {
+    CGRX:{name:"极限试错王",desc:"你是Robocon赛场上最令人热血沸腾的存在。你的工程哲学是先动起来再说，相信一个快速运行的Bug胜过一行完美的代码。你拥有极其敏锐的工程直觉，常常凭感觉就能判断出问题大概出在哪里，然后通过大量、快速、甚至有些暴力的试错来逼近真相。热熔胶、扎带、亚克力板是你的最爱，你总能在最短时间内拼凑出一个能跑的原型。压力对你来说不是负担而是燃料，越是临近截止时间你的肾上腺素就越飙升，行动力爆表。你是队伍里不可缺少的先锋，总在最危急的时刻用最野的路子创造奇迹。"},
+    CGRF:{name:"冷静拆弹手",desc:"你是一个奇妙的矛盾体。平时的你热爱试错，喜欢用直觉和速度解决问题，然而当真正的危机降临你却会展现出令人惊讶的冷静。压力越大，你的大脑反而越清晰，能够摒除杂念在脑海中快速推演故障树，精准定位最致命的Bug。你不像典型的执行者那样立刻冲上去拆车，而是会站在原地沉默几秒，然后拿起万用表一次就找到问题所在。队友们可能觉得你平时有点莽撞，但关键时刻都愿意听你的判断，因为你是那个能在爆炸现场冷静剪断正确引线的拆弹专家。"},
+    CGPX:{name:"极致攻坚匠",desc:"你是一个为了一个机械痛点可以反复迭代十几次的完美主义攻坚者。你的世界里没有差不多，只有最优解。你会为了解决一个抓取成功率的问题反复设计末端执行器，从材料、形状、表面摩擦系数到驱动方式，每一个变量都尝试到极致。压力驱使你更快更专注地行动，你能在DDL前进行高强度的连续迭代。当队友觉得已经够好了的时候，你总是说再给我一晚上，我还能再提5个百分点。你是队里最值得信赖的尖刀，专啃最硬的骨头，用实打实的性能数据说服所有人。"},
+    CGPF:{name:"静默狙击手",desc:"你是赛场上最稳的那个人。你追求工艺与设计的极致，每一个零件在你眼里都应该是艺术品。你会为了减重一克反复修改拓扑结构，会为了走线美观而重新设计整个布线方案。但你有一个更令人敬畏的特质：压力之下你冷静得可怕。当全场都在为突发故障而慌乱时，你的手反而更稳，操作反而更精准。你在团队中如同定海神针，不需要太多言语，你的存在本身就是一种力量。队友们常说：看到你还在安静地打磨零件，他们就安心了。"},
+    CARX:{name:"敏捷冲锋手",desc:"你是团队里原型制造速度最快的人。在你看来，想法只有变成实物才有价值，再漂亮的图纸也比不上一个能动的原型。你拥有野兽般的直觉和闪电般的执行力，上午开会讨论的方案下午你就能用铝材和打印件拼出一个雏形。压力是你最好的朋友，它让你进入一种高度兴奋的心流状态。你可能在比赛日早上发现致命缺陷，然后在开场前用令人匪夷所思的速度做了应急补丁。你信奉速度就是一切，快速迭代、快速试错、快速成长。团队有了你就永远不会陷入分析瘫痪。"},
+    CARF:{name:"临场军师",desc:"你是一个罕见的复合型人才。大多数时候你表现出快构者的特质，搭建飞快、讨厌冗长的讨论，但当问题真的出现时你不会一味猛冲，而是会突然刹车站在原地冷静思考。你能够在行动模式和思考模式之间快速切换，在团队中扮演着独特的角色：你既能理解急性子队友的冲动，也能在关键时刻给他们踩一脚刹车。你的战斗力很强，但你的判断力更强。队友们信任你，因为你是那个既能跟他们一起冲锋陷阵，又能在关键时刻指出正确方向的人。"},
+    CAPX:{name:"工程艺术家",desc:"你坚信机器人的每一个零件都应该是工艺品。你对公差、表面处理、重量分布有着近乎偏执的追求，你的设计图总是最漂亮的，你的加工件总是最精致的。但你不慢压力会让你爆发出惊人的行动力。当截止日期逼近时你能连续通宵，在保持极高设计标准的同时以令人咋舌的速度完成工作。你就像一个在战场上也能保持笔锋优雅的艺术家，越是高压你的作品反而越能体现出从容与精准。你用行动证明：战斗机器也可以是美的，实用与美学从不对立。"},
+    CAPF:{name:"赛博禅师",desc:"你在队伍中是一个独特的存在。你追求极致工艺，每一个零件都要做到最好，同时你拥有一种超然的心态，无论场上发生什么你都能保持自己的节奏不被打乱。这并非冷漠而是一种深层的自信，你知道只要按照正确的流程来问题最终都会被解决。你的冷静传染力极强，在混乱的备赛期只要看到你还在不紧不慢地打磨零件，全队的心就能安定下来。你是团队的压舱石，用你的沉静平衡着全队的情绪波动。"},
+    AARX:{name:"架构先锋",desc:"你是一个拥有全局视野的快速执行者。在你看来机器人是一个完整的系统，任何子系统都不能孤立存在。你善于快速在脑中搭建出整车架构，定义清晰的模块接口，然后立刻推动团队进入执行阶段。你讨厌无休止的理论分析，认为系统的价值在于运行而非停留在文档中。压力激发你的行动力，你是一个能在战火中搭建指挥部的工程将领。团队有了你就不会陷入各自为战的混乱，因为你会迅速建立秩序让大家朝着同一个方向冲锋。"},
+    AARF:{name:"系统沉思者",desc:"你是一个深思熟虑的系统构建者。在搭建任何一个系统之前你都需要先在脑海中完整地推演一遍，确保每个模块的接口每个数据流的走向都无懈可击。你相信慢即是快，前期想清楚后期少返工。当所有人都在催促你快点动手时你反而会更加沉入自己的思考，直到最优的系统架构在脑中清晰浮现。你不容易被外界情绪裹挟，始终按照自己的认知节奏行事。你的方案往往能在最复杂的场景下保持稳定运行，经得起时间和比赛的考验。"},
+    AGPX:{name:"系统大师",desc:"你是数据驱动的完美主义者，同时也是行动力极强的系统架构师。你相信仿真结果依赖理论分析，每一个设计决策都有数据支撑。与你共事队友会感到安心，因为你的方案总是经过严密论证的。但你并非纸上谈兵，你同样渴望看到理论在现实中得到验证，因此拥有很强的执行力。在高压环境下你能迅速调取脑中的知识库做出基于数据的快速决策。你是那种既能写出漂亮架构文档又能卷起袖子在DDL前把车调通的全能型选手。"},
+    AGPF:{name:"首席架构师",desc:"你是全队最稳的那个人没有之一。数据是你的信仰，仿真是你的工具，工艺是你的执念，冷静是你的底色。你设计出来的系统架构往往成为队伍沿用多年的技术基石。在所有人争论不休的时候你通常沉默不语，但如果开口那就是经过深思熟虑的最优解。压力不会让你慌乱只会让你更加专注。你是总队长或技术负责人的最佳人选，因为你能在最高层面统筹全局，用冷静的头脑和严谨的逻辑带领团队穿越备赛的惊涛骇浪抵达胜利的彼岸。"},
+    AGRX:{name:"敏捷架构手",desc:"你是一个难得的平衡型人才。你的思维底色是分析派的，相信数据重视理论，但你不像典型的分析派那样容易陷入分析瘫痪。你拥有快构者那样的执行力，能够用数据支撑的直觉快速做出判断并付诸行动。你善于在想清楚和先做着之间找到黄金平衡点，方案不一定是最完美的但一定是当下最合适的。你是一个能同时和理论派及行动派良好沟通的桥梁型人物，在团队中起着不可替代的衔接作用，让思考与行动无缝对接。"},
+    AGRF:{name:"理论军师",desc:"你是队伍里最沉得住气的智囊。凡事都需要理论支撑，在没有把逻辑链条理清楚之前你绝不轻易动手。你博览群书从经典控制理论到最前沿的论文都有涉猎，是队伍的技术百科。压力不会让你焦虑只会让你进入更深度的思考。当所有人都在为一个问题抓耳挠腮时，你往往会在长时间沉默之后给出一个直击要害的分析。你不是行动最快的人但你每一次出手都精准无比。你像一位古代的军师，运筹帷幄之中决胜赛场之上。"},
+    CGAX:{name:"数据攻坚王",desc:"你是一个用数据武装起来的攻坚战士。当你面对一个单点技术难题时你不会盲目试错也不会空谈理论，而是迅速设计实验、采集数据、分析曲线，用数据指引攻坚方向。你的直觉经过大量数据的训练变得异常精准，能够快速判断哪些变量是关键因素然后集中火力攻克它。压力让你兴奋，你会把压力转化为连续奋战的高密度执行力。在队友眼中你就像一个不知疲倦的数据猎人，总能用科学的方法追猎到隐藏在复杂系统中的顽疾。"},
+    CGAF:{name:"分析狙击手",desc:"你是直觉与分析双修的冷静猎手。在平常你的工程直觉很准，能凭感觉快速圈定问题范围，但你不依赖直觉而是会立刻拿出数据来验证或推翻它。你享受这种直觉猜想与数据验证之间的智力游戏。在高压时刻你展现出惊人的冷静，像一个狙击手一样不动则已一动必中。你不会被周围的慌乱所感染，而是会用数据和逻辑锁定问题的核心然后精准出击。你的存在让团队在面对复杂故障时有了一个可以绝对信赖的诊断专家。"}
+  };
+
+  var currentIndex = 0;
+  var answers = new Array(questions.length).fill(null);
+  var app = document.getElementById('app');
+
+  function renderStart() {
+    app.innerHTML = '<div class="container">' +
+      '<div class="corners"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>' +
+      '<div class="header">' +
+        '<div class="logo-wrap">' +
+          '<img class="logo-img" src="img.jpg" alt="RCTI">' +
+          '<div class="logo-text">RCTI</div>' +
+        '</div>' +
+        '<div class="subtitle">// Robocon 战队人格测试</div>' +
+      '</div>' +
+      '<div class="card" style="text-align:center;padding:44px 28px;">' +
+        '<div class="start-title">发现你的工程人格</div>' +
+        '<div class="start-desc">24 情境 · 4 维度 · 16 原型</div>' +
+        '<button class="btn btn-primary btn-large" id="startBtn">[ 开始测试 ]</button>' +
+        '<div class="start-tags">' +
+          '<span class="start-tag">&lt;攻坚&gt;</span>' +
+          '<span class="start-tag">&lt;系统&gt;</span>' +
+          '<span class="start-tag">&lt;直觉&gt;</span>' +
+          '<span class="start-tag">&lt;分析&gt;</span>' +
+          '<span class="start-tag">&lt;快构&gt;</span>' +
+          '<span class="start-tag">&lt;精造&gt;</span>' +
+          '<span class="start-tag">&lt;执行&gt;</span>' +
+          '<span class="start-tag">&lt;修复&gt;</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="footer-note">RCTI v1.0 // Robot Character Type Indicator</div>' +
+    '</div>';
+    document.getElementById('startBtn').onclick = function() {
+      currentIndex = 0;
+      answers = new Array(questions.length).fill(null);
+      renderQuestion();
+    };
+  }
+
+  function getDimLabel(idx) {
+    var labels = {energy:'DIM: 攻坚 vs 系统',info:'DIM: 直觉 vs 分析',exec:'DIM: 快构 vs 精造',stress:'DIM: 执行 vs 修复'};
+    return labels[dimMap[idx]] || '';
+  }
+
+  function renderQuestion() {
+    if (currentIndex >= questions.length) {
+      showResult();
+      return;
+    }
+    var q = questions[currentIndex];
+    var selected = answers[currentIndex];
+    var progress = (currentIndex / questions.length) * 100;
+
+    var optsHTML = '';
+    for (var j = 0; j < q.options.length; j++) {
+      var opt = q.options[j];
+      var isSel = (selected === opt.letter) ? ' selected' : '';
+      optsHTML += '<div class="option-item' + isSel + '" data-letter="' + opt.letter + '">' +
+        '<span class="option-badge">' + opt.letter + '</span>' +
+        '<span class="option-text">' + opt.desc + '</span></div>';
+    }
+
+    app.innerHTML = '<div class="container">' +
+      '<div class="corners"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>' +
+      '<div class="header">' +
+        '<div class="logo-wrap" style="flex-direction:row;gap:10px;">' +
+          '<img class="logo-img" src="img.jpg" style="width:40px;height:40px;">' +
+          '<div class="logo-text" style="font-size:1.2rem;">RCTI</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="progress-wrap">' +
+        '<div class="progress-bar"><div class="progress-fill" style="width:' + progress + '%;"></div></div>' +
+        '<div class="progress-info"><span>Q: ' + (currentIndex+1) + '/' + questions.length + '</span><span>' + getDimLabel(currentIndex) + '</span></div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="question-text">' + q.text + '</div>' +
+        '<div class="options-list" id="optionsList">' + optsHTML + '</div>' +
+      '</div>' +
+      '<div class="nav-row">' +
+        '<button class="btn" id="prevBtn"' + (currentIndex === 0 ? ' disabled' : '') + '>← PREV</button>' +
+        '<button class="btn btn-primary" id="nextBtn"' + (!selected ? ' disabled' : '') + '>NEXT →</button>' +
+      '</div>' +
+      '<div class="footer-note">SYSTEM: SCANNING PERSONALITY MATRIX</div>' +
+    '</div>';
+
+    document.getElementById('optionsList').onclick = function(e) {
+      var item = e.target.closest('.option-item');
+      if (!item) return;
+      answers[currentIndex] = item.getAttribute('data-letter');
+      renderQuestion();
+    };
+    document.getElementById('prevBtn').onclick = function() {
+      if (currentIndex > 0) { currentIndex--; renderQuestion(); }
+    };
+    document.getElementById('nextBtn').onclick = function() {
+      if (answers[currentIndex]) { currentIndex++; renderQuestion(); }
+    };
+  }
+
+  function computeResult() {
+    var scores = {C:0,Ae:0,G:0,Ai:0,R:0,P:0,X:0,F:0};
+    for (var i = 0; i < questions.length; i++) {
+      var ans = answers[i];
+      if (!ans) continue;
+      var d = dimMap[i];
+      if (d === 'energy') {
+        if (ans === 'C') { scores.C++; } else { scores.Ae++; }
+      } else if (d === 'info') {
+        if (ans === 'G') { scores.G++; } else { scores.Ai++; }
+      } else if (d === 'exec') {
+        if (ans === 'R') { scores.R++; } else { scores.P++; }
+      } else if (d === 'stress') {
+        if (ans === 'X') { scores.X++; } else { scores.F++; }
+      }
+    }
+    var first = scores.C >= scores.Ae ? 'C' : 'A';
+    var second = scores.G >= scores.Ai ? 'G' : 'A';
+    var third = scores.R >= scores.P ? 'R' : 'P';
+    var fourth = scores.X >= scores.F ? 'X' : 'F';
+    var code = first + second + third + fourth;
+    var profile = profiles[code] || {name:"混合工程师",desc:"你拥有独特且多元的工程风格，融合了多种思维特质，是团队中灵活多变的复合型人才。"};
+    function calcP(a, b) { return (a + b) > 0 ? Math.round(a / (a + b) * 100) : 50; }
+    return {
+      code: code,
+      name: profile.name,
+      desc: profile.desc,
+      dims: {
+        energy: {l:calcP(scores.C,scores.Ae), r:calcP(scores.Ae,scores.C), ll:"攻坚 C", rl:"系统 A"},
+        info: {l:calcP(scores.G,scores.Ai), r:calcP(scores.Ai,scores.G), ll:"直觉 G", rl:"分析 A"},
+        exec: {l:calcP(scores.R,scores.P), r:calcP(scores.P,scores.R), ll:"快构 R", rl:"精造 P"},
+        stress: {l:calcP(scores.X,scores.F), r:calcP(scores.F,scores.X), ll:"执行 X", rl:"修复 F"}
+      }
+    };
+  }
+
+  function showResult() {
+    var r = computeResult();
+    app.innerHTML = '<div class="container">' +
+      '<div class="corners"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>' +
+      '<div class="header">' +
+        '<div class="logo-wrap" style="flex-direction:row;gap:10px;">' +
+          '<img class="logo-img" src="img.jpg" style="width:40px;height:40px;">' +
+          '<div class="logo-text" style="font-size:1.2rem;">RCTI</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card" style="text-align:center;">' +
+        '<div style="font-size:.65rem;color:#4a6a8a;letter-spacing:4px;margin-bottom:4px;font-family:\'JetBrains Mono\',monospace;">// PERSONALITY PROFILE</div>' +
+        '<div class="result-code">' + r.code + '</div>' +
+        '<div class="result-name">' + r.name + '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="desc-box">' + r.desc + '</div>' +
+        '<div style="margin-top:22px;">' +
+          '<div class="dim-row"><span class="dim-label">' + r.dims.energy.ll + '</span><div class="dim-bar-bg"><div class="dim-bar-left" style="width:' + r.dims.energy.l + '%;"></div><div class="dim-bar-right" style="width:' + r.dims.energy.r + '%;"></div></div><span class="dim-label" style="text-align:right;">' + r.dims.energy.rl + '</span></div>' +
+          '<div class="dim-row"><span class="dim-label">' + r.dims.info.ll + '</span><div class="dim-bar-bg"><div class="dim-bar-left" style="width:' + r.dims.info.l + '%;"></div><div class="dim-bar-right" style="width:' + r.dims.info.r + '%;"></div></div><span class="dim-label" style="text-align:right;">' + r.dims.info.rl + '</span></div>' +
+          '<div class="dim-row"><span class="dim-label">' + r.dims.exec.ll + '</span><div class="dim-bar-bg"><div class="dim-bar-left" style="width:' + r.dims.exec.l + '%;"></div><div class="dim-bar-right" style="width:' + r.dims.exec.r + '%;"></div></div><span class="dim-label" style="text-align:right;">' + r.dims.exec.rl + '</span></div>' +
+          '<div class="dim-row"><span class="dim-label">' + r.dims.stress.ll + '</span><div class="dim-bar-bg"><div class="dim-bar-left" style="width:' + r.dims.stress.l + '%;"></div><div class="dim-bar-right" style="width:' + r.dims.stress.r + '%;"></div></div><span class="dim-label" style="text-align:right;">' + r.dims.stress.rl + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card" style="text-align:center;">' +
+        '<button class="btn btn-primary btn-large" id="restartBtn">[ 再测一次 ]</button>' +
+      '</div>' +
+      '<div class="footer-note">RCTI v1.0 // Robot Character Type Indicator</div>' +
+    '</div>';
+    document.getElementById('restartBtn').onclick = function() {
+      currentIndex = 0;
+      answers = new Array(questions.length).fill(null);
+      renderQuestion();
+    };
+  }
+
+  renderStart();
+})();
+</script>
+</body>
+</html>
